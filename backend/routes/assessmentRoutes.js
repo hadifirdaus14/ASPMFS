@@ -26,7 +26,7 @@ router.post(
         return res.status(403).json({ message: 'Not authorized to create assessments' });
       }
 
-      // 🔥 EXTRACTED: weightage added here
+      //  EXTRACTED: weightage added here
       const { title, description, subjectId, dueDate, allowedFileTypes, weightage } = req.body;
 
       // Extract both files from req.files
