@@ -10,6 +10,8 @@ const submissionRoutes = require('./routes/submissionRoutes');
 const performanceRoutes = require('./routes/performanceRoutes');
 const feedbackRoutes = require('./routes/feedbackRoutes');
 const reportRoutes = require('./routes/reportRoutes');
+const settingsRoutes = require('./routes/settingsRoutes');
+const { loadSettings } = require('./utils/settings');
 
 const app = express();
 
@@ -26,7 +28,13 @@ mongoose.connect(process.env.MONGO_URI)
 
 // Database Connection
 mongoose.connect(process.env.MONGO_URI)
-  .then(() => console.log('Successfully connected to MongoDB'))
+  .then(() => {
+    console.log('Successfully connected to MongoDB');
+    // Load admin-configurable settings into the in-memory cache (UC009)
+    loadSettings()
+      .then(() => console.log('System settings loaded'))
+      .catch((err) => console.error('Failed to load settings:', err.message));
+  })
   .catch((err) => console.error('MongoDB connection error:', err));
 
 // API Routes
@@ -37,6 +45,7 @@ app.use('/api/submissions', submissionRoutes); // redirects to submission
 app.use('/api/performance', performanceRoutes); // redirects to performance
 app.use('/api/feedback', feedbackRoutes); // redirects to feedback
 app.use('/api/reports', reportRoutes); // redirects to reports
+app.use('/api/settings', settingsRoutes); // redirects to settings
 
 // Basic Test Route
 app.get('/', (req, res) => {

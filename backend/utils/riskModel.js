@@ -21,6 +21,8 @@
  * --------------------------------------------------------------------------
  */
 
+const { getRiskThresholds } = require('./settings');
+
 const FEATURE_KEYS = ['avgScorePct', 'completionRate', 'currentPct', 'trend', 'failRate'];
 
 // Human-readable explanation for each feature when it pushes risk UP.
@@ -153,9 +155,12 @@ function predictRisk(features) {
   const z = scaled.reduce((acc, xj, j) => acc + xj * model.w[j], model.b);
   const probability = sigmoid(z);
 
+  // Risk-level cutoffs are admin-configurable (UC009), expressed as percentages
+  const { mediumRiskMin, highRiskMin } = getRiskThresholds();
+  const probPct = probability * 100;
   let riskLevel = 'Low';
-  if (probability >= 0.66) riskLevel = 'High';
-  else if (probability >= 0.33) riskLevel = 'Medium';
+  if (probPct >= highRiskMin) riskLevel = 'High';
+  else if (probPct >= mediumRiskMin) riskLevel = 'Medium';
 
   // Contributing factors = features whose scaled value * weight pushes risk UP.
   const factors = FEATURE_KEYS

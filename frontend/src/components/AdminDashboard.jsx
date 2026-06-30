@@ -5,6 +5,7 @@ import axios from 'axios';
 import ViewUsers from './adminViews/ViewUsers';
 import CreateUser from './adminViews/CreateUser';
 import ManageSubjects from './adminViews/ManageSubjects';
+import SystemSettings from './adminViews/SystemSettings';
 
 const AdminDashboard = ({ user }) => {
   const [activeTab, setActiveTab] = useState('users'); 
@@ -122,6 +123,7 @@ const AdminDashboard = ({ user }) => {
           <button onClick={() => {setActiveTab('users'); setMessage(''); setError('');}} style={navBtnStyle(activeTab === 'users')}>👥 View Directory</button>
           <button onClick={() => {setActiveTab('create-user'); setMessage(''); setError('');}} style={navBtnStyle(activeTab === 'create-user')}>➕ Register User</button>
           <button onClick={() => {setActiveTab('subjects'); setMessage(''); setError('');}} style={navBtnStyle(activeTab === 'subjects')}>📚 Manage Subjects</button>
+          <button onClick={() => {setActiveTab('settings'); setMessage(''); setError('');}} style={navBtnStyle(activeTab === 'settings')}>⚙️ System Settings</button>
         </aside>
 
         {/* Main Content */}
@@ -160,6 +162,10 @@ const AdminDashboard = ({ user }) => {
             subjectStudentSearch={subjectStudentSearch} setSubjectStudentSearch={setSubjectStudentSearch} 
             selectedStudents={selectedStudents} formStudents={formStudents} handleStudentToggle={handleStudentToggle} styles={styles}
           />
+        )}
+
+        {activeTab === 'settings' && (
+          <SystemSettings user={user} styles={styles} />
         )}
           </div>
         </main>

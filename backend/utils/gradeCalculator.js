@@ -1,18 +1,17 @@
+const { getGradeScale } = require('./settings');
+
 /**
- * Standard University Grading Scale
- * You can adjust these thresholds to match your specific university's system.
+ * University Grading Scale.
+ * Thresholds are admin-configurable (UC009) and read from the settings cache.
  */
 const getGradeAndGPA = (percentage) => {
-  if (percentage >= 90) return { grade: 'A+', gpa: 4.00 };
-  if (percentage >= 80) return { grade: 'A',  gpa: 4.00 };
-  if (percentage >= 75) return { grade: 'A-', gpa: 3.67 };
-  if (percentage >= 70) return { grade: 'B+', gpa: 3.33 };
-  if (percentage >= 65) return { grade: 'B',  gpa: 3.00 };
-  if (percentage >= 60) return { grade: 'B-', gpa: 2.67 };
-  if (percentage >= 55) return { grade: 'C+', gpa: 2.33 };
-  if (percentage >= 50) return { grade: 'C',  gpa: 2.00 };
-  if (percentage >= 45) return { grade: 'D',  gpa: 1.00 };
-  return { grade: 'E', gpa: 0.00 }; // Fail
+  const scale = getGradeScale(); // sorted by min descending
+  for (const tier of scale) {
+    if (percentage >= tier.min) return { grade: tier.grade, gpa: tier.gpa };
+  }
+  // Fallback to the lowest tier (e.g. "E") if nothing matched
+  const last = scale[scale.length - 1];
+  return { grade: last.grade, gpa: last.gpa };
 };
 
 /**
