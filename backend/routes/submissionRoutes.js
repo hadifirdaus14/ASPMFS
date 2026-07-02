@@ -110,6 +110,40 @@ router.post('/:assessmentId', protect, upload.single('assessmentFile'), async (r
       status: 'Submitted'
     });
 
+    // UC014 (Grade Assessment): submitting a file automatically invokes AI grading
+    // against the rubric. On success the mark is stored as "System Graded" (pending
+    // the lecturer's validation). If there's no rubric or grading fails, it stays
+    // "Submitted" and is flagged for manual grading by the lecturer.
+    try {
+      const assessment = await Assessment.findById(req.params.assessmentId);
+      if (assessment && assessment.rubricFileUrl) {
+        const studentText = await extractTextFromFile(submission.submissionFileUrl);
+        const rubricText = await extractTextFromFile(assessment.rubricFileUrl);
+        let questionText = 'No specific questions provided.';
+        if (assessment.questionFileUrl) {
+          questionText = await extractTextFromFile(assessment.questionFileUrl);
+        }
+
+        const graded = await gradeSubmission(
+          studentText,
+          assessment.title,
+          assessment.description,
+          questionText,
+          rubricText
+        );
+
+        submission.score = graded.score;
+        submission.maxScore = graded.maxScore;
+        submission.lecturerNotes = graded.lecturerNotes;
+        submission.aiBreakdown = graded.aiBreakdown;
+        submission.status = 'System Graded'; // now awaiting lecturer validation
+        await submission.save();
+      }
+    } catch (gradeErr) {
+      // EF: grading failed → leave as "Submitted" for manual grading
+      console.error('🔥 Auto-grade on submit failed (left for manual grading):', gradeErr.message);
+    }
+
     res.status(201).json({
       message: 'Work submitted successfully',
       submission
@@ -150,13 +184,16 @@ router.post('/:id/quiz', protect, async (req, res) => {
     const finalScore = Math.round((correctCount / totalQuestions) * 100);
 
     // 3. Save the Submission
+    // Quizzes are graded objectively against an answer key, so they need no
+    // lecturer validation — mark them Validated immediately so the student
+    // sees the score right away and it counts toward analytics.
     const submission = await Submission.create({
       assessment: assessment._id,
       student: req.user._id,
       submissionFileUrl: 'Quiz_Submitted_Online',
-      score: correctCount,          
-      maxScore: totalQuestions,     
-      status: 'System Graded',
+      score: correctCount,
+      maxScore: totalQuestions,
+      status: 'Validated',
       lecturerNotes: `Auto-graded multiple choice quiz. Scored ${correctCount} out of ${totalQuestions}.`
     });
 
